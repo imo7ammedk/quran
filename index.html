@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام متابعة ورصد درجات الطلاب</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  
+  <!-- مكتبات Firebase للمزامنة السحابية الفورية -->
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=eiA1cQN3v9sV3FIAS1F9coB7J_NtLy0A5mDdgpcRxQjHWXW0dQmZJ2OpFYgWash4CSKXFqWM_wgf0pfY-zKGQRTk74TIHkC-69_3Irak-dglonBXpU1vGarZSyOg3dVB_ybXdWMp7Z_P3Szdv3xAu1uirikmqTpvWU69LkFygA3FbMovLIqZQGR5UfUqJQeXnPUYfkAh0sE9r3RPaolYcKLt45fichlNIKA2pMjNcUW3d38ZzHpwCwkW_13l55ZYhLQQERDOTJ25koZemUepvuF7qQHlCNs72GnEXxWFrWkyfATdxWlhKaCFBWLSUEqs" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBd01EbGpPV1kwTW1NNE9EbGhaVFZpTURBd05qWXlPVGs1WkRoa1l6RmxaVEF3TkRFM1l6YzJZMkl3TVRSbFpEQVNDeElIRUtlTWs2eUVCUmdCJmZpbGVuYW1lPWluZGV4Lmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <style>
+    :root {
+      --primary: #064e3b;
+      --primary-dark: #022c22;
+      --primary-light: #047857;
+      --accent: #d97706;
+      --accent-soft: #fef3c7;
+      --bg: #f3f6f4;
+      --surface: #ffffff;
+      --surface-alt: #f8faf9;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --success-bg: #dcfce7;
+      --success-text: #166534;
+      --success-border: #86efac;
+      --warn-bg: #fef9c3;
+      --warn-text: #854d0e;
+      --warn-border: #fde047;
+      --danger-bg: #fee2e2;
+      --danger-text: #991b1b;
+      --danger-border: #fca5a5;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+      --shadow-lg: 0 12px 32px rgba(6, 78, 59, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      min-height: 100vh;
+    }
+
+    /* Top Header */
+    .topbar {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary), var(--primary-light));
+      color: #fff;
+      padding: 14px 20px;
+      box-shadow: var(--shadow-lg);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .topbar-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+    }
+
+    .brand-title { font-size: 18px; font-weight: 800; }
+    .brand-sub { font-size: 12px; color: rgba(255, 255, 255, 0.85); }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4ade80;
+    }
+    .sync-dot.offline { background: #fbbf24; }
+
+    .mode-switch {
+      display: flex;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      gap: 4px;
+    }
+
+    .mode-btn {
+      font-family: inherit;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.86);
+      padding: 8px 16px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .mode-btn.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+    }
+
+    .container { max-width: 1360px; margin: 22px auto; padding: 0 18px 48px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title { font-size: 17px; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+    .card-desc { font-size: 13px; color: var(--text-muted); }
+
+    .teacher-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+
+    .nav-pill {
+      font-family: inherit;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .nav-pill:hover { border-color: var(--primary); color: var(--primary); }
+    .nav-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .btn {
+      font-family: inherit;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 9px 15px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-light); }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-accent:hover { background: #b45309; }
+    .btn-outline { background: #fff; color: var(--text); border-color: var(--border-strong); }
+    .btn-outline:hover { background: var(--surface-alt); border-color: var(--primary); }
+    .btn-success { background: #15803d; color: #fff; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-soft-danger { background: var(--danger-bg); color: var(--danger-text); border-color: var(--danger-border); }
+    .btn-sm { padding: 6px 11px; font-size: 12.5px; border-radius: 8px; }
+
+    .input, .select, .textarea {
+      font-family: inherit;
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      color: var(--text);
+      background: #fff;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(6, 78, 59, 0.14);
+    }
+
+    .textarea { min-height: 110px; resize: vertical; }
+    label.form-label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+
+    .subject-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      margin-bottom: 18px;
+    }
+
+    .subject-bar-left { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; flex: 1; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #fff;
+      color: var(--primary);
+      border: 1px solid #a7f3d0;
+    }
+
+    .grades-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 8px; }
+    .grade-box { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; background: var(--surface-alt); }
+    .grade-box-title { font-weight: 800; font-size: 14px; color: var(--primary); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
+    .chips-wrap { display: flex; flex-wrap: wrap; gap: 7px; }
+
+    .chip-btn {
+      font-family: inherit;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip-btn.selected { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .criterion-card { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; background: var(--surface-alt); margin-bottom: 12px; }
+    .criterion-top { display: grid; grid-template-columns: 2fr 1fr auto; gap: 10px; align-items: center; margin-bottom: 10px; }
+    .criterion-bottom { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; align-items: start; }
+
+    @media (max-width: 720px) {
+      .criterion-top, .criterion-bottom { grid-template-columns: 1fr; }
+    }
+
+    .rule-note {
+      font-size: 11.5px;
+      color: var(--primary);
+      background: #ecfdf5;
+      padding: 5px 9px;
+      border-radius: 7px;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+
+    .toolbar-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .toolbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: #fff; }
+
+    table.grading-table { width: 100%; border-collapse: collapse; min-width: 600px; font-size: 13.5px; }
+    table.grading-table th, table.grading-table td {
+      border-bottom: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+      padding: 9px 10px;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    table.grading-table thead th { background: var(--primary); color: #fff; font-weight: 700; position: sticky; top: 0; z-index: 5; }
+
+    /* عمود اسم الطالب مختصر ومثبت */
+    table.grading-table th.sticky-col,
+    table.grading-table td.sticky-col {
+      position: sticky;
+      right: 0;
+      z-index: 6;
+      text-align: right;
+      width: 165px;
+      min-width: 165px;
+      max-width: 165px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    table.grading-table thead th.sticky-col { background: var(--primary-dark); z-index: 9; }
+    table.grading-table tbody td.sticky-col { background: #fff; box-shadow: -3px 0 8px rgba(15, 23, 42, 0.05); }
+
+    /* أعمدة التقييم المثبتة اختيارياً */
+    table.grading-table th.pinned-col,
+    table.grading-table td.pinned-col {
+      position: sticky;
+      z-index: 6;
+      background: #f0fdf4;
+      box-shadow: -2px 0 6px rgba(6, 78, 59, 0.08);
+    }
+    table.grading-table thead th.pinned-col { background: #065f46; z-index: 8; }
+
+    .pin-btn {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #fff;
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    .pin-btn.active { background: var(--accent); border-color: var(--accent); }
+
+    .crit-head-title { font-weight: 800; font-size: 13px; }
+    .crit-head-sub { font-size: 11px; opacity: 0.88; margin-top: 2px; }
+    .crit-head-max { display: inline-block; margin-top: 3px; background: rgba(255,255,255,0.16); padding: 1px 8px; border-radius: 999px; font-size: 11px; }
+
+    .grade-cell-box { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 115px; }
+
+    .fast-input {
+      width: 74px;
+      text-align: center;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 13.5px;
+      padding: 5px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-strong);
+      background: #fff;
+    }
+    .fast-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(6, 78, 59, 0.16); }
+    .fast-input.cell-high { background: var(--success-bg); color: var(--success-text); border-color: var(--success-border); }
+    .fast-input.cell-mid { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+    .fast-input.cell-low { background: var(--danger-bg); color: var(--danger-text); border-color: var(--danger-border); }
+
+    .teacher-verbal-tag { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+    .verbal-high { background: var(--success-bg); color: var(--success-text); }
+    .verbal-mid { background: var(--warn-bg); color: var(--warn-text); }
+    .verbal-low { background: var(--danger-bg); color: var(--danger-text); }
+    .verbal-none { background: #f1f5f9; color: var(--text-muted); }
+    .student-preview-mini { font-size: 10.5px; color: var(--text-muted); font-weight: 600; }
+
+    /* Student Portal */
+    .student-hero { max-width: 680px; margin: 18px auto; text-align: center; }
+    .lookup-box { display: flex; gap: 10px; margin-top: 16px; }
+    @media (max-width: 540px) { .lookup-box { flex-direction: column; } }
+
+    .student-card { max-width: 920px; margin: 18px auto; }
+    .student-info-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .status-chip { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 800; }
+    .status-samma { background: var(--success-bg); color: var(--success-text); border: 1px solid var(--success-border); }
+    .status-not-memorized { background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger-border); }
+    .status-verbal { background: var(--accent-soft); color: #92400e; border: 1px solid #fcd34d; }
+    .status-num { background: #f1f5f9; color: var(--text); border: 1px solid var(--border-strong); }
+
+    /* Modal */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 80; }
+    .modal-backdrop.open { display: flex; }
+    .modal-box { background: #fff; border-radius: var(--radius); max-width: 460px; width: 100%; padding: 22px; box-shadow: var(--shadow-lg); }
+    .modal-title { font-size: 17px; font-weight: 800; color: var(--primary); margin-bottom: 8px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+
+    .toast-container { position: fixed; bottom: 20px; left: 20px; z-index: 100; display: flex; flex-direction: column; gap: 8px; }
+    .toast { background: var(--primary-dark); color: #fff; padding: 11px 16px; border-radius: 10px; font-size: 13px; font-weight: 700; box-shadow: var(--shadow-lg); }
+    .toast.success { background: #166534; }
+    .toast.error { background: #991b1b; }
+
+    .empty-state { text-align: center; padding: 36px 18px; color: var(--text-muted); }
+    .hidden { display: none !important; }
+
+    @media print {
+      .topbar, .teacher-nav, .no-print, .toast-container, .modal-backdrop { display: none !important; }
+      body { background: #fff; }
+      .card { box-shadow: none; border: 1px solid #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">🎓</div>
+        <div>
+          <div class="brand-title" id="schoolNameDisplay">متوسطة الأمير فيصل بن فهد</div>
+          <div class="brand-sub" id="teacherSubtitleDisplay">نظام متابعة ورصد درجات الطلاب</div>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <div class="sync-badge" id="syncStatusBadge">
+          <span class="sync-dot offline" id="syncStatusDot"></span>
+          <span id="syncStatusText">تخزين محلي (أضف بيانات Firebase)</span>
+        </div>
+
+        <div class="mode-switch" id="portalModeSwitch">
+          <button type="button" class="mode-btn active" id="btnSwitchTeacher" onclick="switchPortal('teacher')">
+            <span>👩‍🏫</span> واجهة المعلم
+          </button>
+          <button type="button" class="mode-btn" id="btnSwitchStudent" onclick="switchPortal('student')">
+            <span>🎒</span> بوابة الطالب
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== TEACHER PORTAL ==================== -->
+    <section id="teacherPortal">
+      <div class="card" id="teacherLoginCard" style="max-width: 440px; margin: 36px auto;">
+        <div class="card-header">
+          <div class="card-title">🔐 دخول المعلم</div>
+        </div>
+        <p class="card-desc" style="margin-bottom: 14px;">
+          أدخل كلمة المرور للوصول إلى لوحة الرصد وإدارة المواد والطلاب. (الرمز الافتراضي: <strong>1234</strong>)
+        </p>
+        <form onsubmit="handleTeacherLogin(event)">
+          <label class="form-label" for="teacherPassInput">كلمة المرور</label>
+          <input type="password" id="teacherPassInput" class="input" placeholder="أدخل كلمة المرور..." required />
+          <div style="margin-top: 14px;">
+            <button type="submit" class="btn btn-primary" style="width: 100%;">دخول اللوحة</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="teacherWorkspace" class="hidden">
+        <div class="teacher-nav no-print">
+          <button type="button" class="nav-pill active" id="pillGrading" onclick="setTeacherTab('grading')">📝 الرصد السريع المباشر</button>
+          <button type="button" class="nav-pill" id="pillSubjects" onclick="setTeacherTab('subjects')">📚 المواد والمعايير</button>
+          <button type="button" class="nav-pill" id="pillStudents" onclick="setTeacherTab('students')">👥 إدارة واستيراد الطلاب</button>
+          <button type="button" class="nav-pill" id="pillSettings" onclick="setTeacherTab('settings')">⚙️ الإعدادات ورابط الطلاب</button>
+        </div>
+
+        <div class="subject-bar no-print">
+          <div class="subject-bar-left">
+            <label for="activeSubjectSelect" style="font-weight: 800; color: var(--primary); font-size: 13.5px;">المادة النشطة:</label>
+            <select id="activeSubjectSelect" class="select" style="max-width: 300px;" onchange="handleActiveSubjectChange(this.value)"></select>
+            <button type="button" class="btn btn-accent btn-sm" onclick="openNewSubjectTab()">+ مادة جديدة</button>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;" id="activeSubjectBadges"></div>
+        </div>
+
+        <!-- TAB 1: FAST INLINE GRADING -->
+        <div class="card" id="tabGrading">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="gradingSheetTitle">جدول الرصد السريع المباشر</div>
+              <div class="card-desc">اكتب الدرجة مباشرة داخل الخانة — التنقل السريع بـ <strong>Enter</strong>. يمكنك تثبيت أي عمود تقييم بضغطة زر.</div>
+            </div>
+            <div class="toolbar-group no-print">
+              <button type="button" class="btn btn-outline btn-sm" onclick="toggleShowNumericInTeacher()">
+                <span id="toggleNumericBtnText">إظهار الرقم بجانب التقدير الكتابي</span>
+              </button>
+              <button type="button" class="btn btn-success btn-sm" onclick="exportSubjectCSV()">⬇️ تصدير CSV</button>
+            </div>
+          </div>
+
+          <div class="toolbar-row no-print">
+            <div class="toolbar-group">
+              <input type="text" id="studentSearchInput" class="input" style="width: 210px;" placeholder="بحث بالاسم..." oninput="renderGradingSheet()" />
+              <select id="gradeFilterSelect" class="select" style="width: 155px;" onchange="renderGradingSheet()">
+                <option value="ALL">جميع الصفوف</option>
+                <option value="الأول المتوسط">الأول المتوسط</option>
+                <option value="الثاني المتوسط">الثاني المتوسط</option>
+                <option value="الثالث المتوسط">الثالث المتوسط</option>
+              </select>
+              <select id="sectionFilterSelect" class="select" style="width: 125px;" onchange="renderGradingSheet()">
+                <option value="ALL">كل الفصول</option>
+                <option value="فصل 1">فصل 1</option>
+                <option value="فصل 2">فصل 2</option>
+                <option value="فصل 3">فصل 3</option>
+                <option value="فصل 4">فصل 4</option>
+                <option value="فصل 5">فصل 5</option>
+              </select>
+            </div>
+            <div class="toolbar-group">
+              <span style="font-size: 12.5px; font-weight: 700; color: var(--text-muted);" id="gradingStatsLabel"></span>
+            </div>
+          </div>
+
+          <div class="table-wrap" id="gradingTableContainer"></div>
+        </div>
+
+        <!-- TAB 2: SUBJECTS & CRITERIA -->
+        <div class="card hidden" id="tabSubjects">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="subjectFormHeading">إضافة / تعديل مادة ومعايير التقييم</div>
+              <div class="card-desc">حدد اسم المادة والفصول المستهدفة وأضف معايير التقييم المتعددة.</div>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="resetSubjectForm(true)">إفراغ النموذج لمادة جديدة</button>
+          </div>
+
+          <form onsubmit="saveSubjectForm(event)">
+            <input type="hidden" id="editingSubjectId" value="" />
+            <div class="grid-2" style="margin-bottom: 16px;">
+              <div>
+                <label class="form-label" for="subjectNameInput">اسم المادة / السجل *</label>
+                <input type="text" id="subjectNameInput" class="input" placeholder="مثال: القرآن الكريم - التسميع" required />
+              </div>
+              <div>
+                <label class="form-label" for="subjectTermInput">الفترة / ملاحظة (اختياري)</label>
+                <input type="text" id="subjectTermInput" class="input" placeholder="مثال: الفصل الدراسي الأول" />
+              </div>
+            </div>
+
+            <div style="margin-bottom: 18px;">
+              <label class="form-label">الطلاب المستهدفون</label>
+              <div class="grades-grid" id="targetGradesSelector"></div>
+            </div>
+
+            <div style="margin-bottom: 16px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+                <label class="form-label" style="margin-bottom: 0;">معايير التقييم داخل المادة</label>
+                <button type="button" class="btn btn-accent btn-sm" onclick="addCriterionRow()">+ إضافة معيار</button>
+              </div>
+              <div id="criteriaListContainer"></div>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end;">
+              <button type="submit" class="btn btn-primary">💾 حفظ المادة والمعايير</button>
+            </div>
+          </form>
+
+          <hr style="margin: 24px 0; border: none; border-top: 1px solid var(--border);" />
+          <div class="card-title" style="margin-bottom: 12px;">📋 قائمة المواد المسجلة</div>
+          <div id="subjectsListCards" class="grid-2"></div>
+        </div>
+
+        <!-- TAB 3: STUDENTS MANAGEMENT -->
+        <div class="card hidden" id="tabStudents">
+          <div class="card-header">
+            <div>
+              <div class="card-title">👥 إدارة واستيراد بيانات الطلاب</div>
+              <div class="card-desc">استورد الطلاب عبر النسخ واللصق أو ملف CSV، أو احذف جميع الأسماء بضغطة زر.</div>
+            </div>
+            <button type="button" class="btn btn-soft-danger btn-sm" onclick="openDeleteAllStudentsModal()">🗑️ حذف جميع الأسماء</button>
+          </div>
+
+          <div class="grid-2" style="margin-bottom: 20px;">
+            <div class="grade-box">
+              <div class="grade-box-title"><span>📥 استيراد سريع (نسخ ولصق أو CSV)</span></div>
+              <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;">
+                الترتيب: <strong>الاسم ، السجل المدني ، الصف ، الفصل</strong>
+              </p>
+              <textarea id="bulkImportTextarea" class="textarea" placeholder="أحمد حمود خواجي, 1122334455, الأول المتوسط, فصل 1"></textarea>
+              <div style="margin-top: 10px; display: flex; justify-content: space-between; gap: 8px;">
+                <label class="btn btn-outline btn-sm" style="cursor: pointer;">
+                  📂 رفع ملف CSV
+                  <input type="file" id="csvFileInput" accept=".csv,.txt" style="display: none;" onchange="handleCSVFileUpload(event)" />
+                </label>
+                <button type="button" class="btn btn-primary btn-sm" onclick="processBulkImport()">استيراد الطلاب الآن</button>
+              </div>
+            </div>
+
+            <div class="grade-box">
+              <div class="grade-box-title"><span>➕ إضافة طالب فردي</span></div>
+              <form onsubmit="addSingleStudent(event)">
+                <div style="margin-bottom: 8px;">
+                  <label class="form-label" for="newStudentName">اسم الطالب *</label>
+                  <input type="text" id="newStudentName" class="input" required />
+                </div>
+                <div style="margin-bottom: 8px;">
+                  <label class="form-label" for="newStudentNationalId">رقم السجل المدني *</label>
+                  <input type="text" id="newStudentNationalId" class="input" required />
+                </div>
+                <div class="grid-2" style="margin-bottom: 10px;">
+                  <div>
+                    <label class="form-label" for="newStudentGrade">الصف</label>
+                    <select id="newStudentGrade" class="select">
+                      <option value="الأول المتوسط">الأول المتوسط</option>
+                      <option value="الثاني المتوسط">الثاني المتوسط</option>
+                      <option value="الثالث المتوسط">الثالث المتوسط</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="form-label" for="newStudentSection">الفصل</label>
+                    <select id="newStudentSection" class="select">
+                      <option value="فصل 1">فصل 1</option>
+                      <option value="فصل 2">فصل 2</option>
+                      <option value="فصل 3">فصل 3</option>
+                      <option value="فصل 4">فصل 4</option>
+                      <option value="فصل 5">فصل 5</option>
+                    </select>
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-accent btn-sm" style="width: 100%;">إضافة الطالب للقائمة</button>
+              </form>
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+            <strong style="font-size: 14px; color: var(--primary);" id="rosterCountLabel">إجمالي الطلاب: 0</strong>
+            <div style="display: flex; gap: 8px;">
+              <input type="text" id="rosterSearchInput" class="input" style="width: 210px;" placeholder="بحث..." oninput="renderStudentsRoster()" />
+              <button type="button" class="btn btn-soft-danger btn-sm" onclick="openDeleteAllStudentsModal()">حذف جميع الأسماء</button>
+            </div>
+          </div>
+
+          <div class="table-wrap" id="studentsRosterContainer"></div>
+        </div>
+
+        <!-- TAB 4: SETTINGS & STUDENT LINK -->
+        <div class="card hidden" id="tabSettings">
+          <div class="card-header">
+            <div class="card-title">⚙️ الإعدادات ورابط الطلاب المستقل</div>
+          </div>
+
+          <div class="grade-box" style="margin-bottom: 18px; background: #ecfdf5; border-color: #a7f3d0;">
+            <div class="grade-box-title"><span>🔗 رابط بوابة الطلاب المستقلة (للمشاركة مع الطلاب)</span></div>
+            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px;">
+              هذا الرابط يفتح واجهة الطالب فقط دون ظهور أي أزرار أو إعدادات تخص المعلم:
+            </p>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <input type="text" id="studentDirectUrlInput" class="input" readonly style="flex: 1; direction: ltr; text-align: left; font-weight: 700;" />
+              <button type="button" class="btn btn-primary btn-sm" onclick="copyStudentDirectUrl()">📋 نسخ رابط الطلاب</button>
+            </div>
+          </div>
+
+          <form onsubmit="saveSettingsForm(event)">
+            <div class="grid-2" style="margin-bottom: 16px;">
+              <div>
+                <label class="form-label" for="settingSchoolName">اسم المدرسة</label>
+                <input type="text" id="settingSchoolName" class="input" required />
+              </div>
+              <div>
+                <label class="form-label" for="settingTeacherSubtitle">الوصف أسفل العنوان</label>
+                <input type="text" id="settingTeacherSubtitle" class="input" />
+              </div>
+              <div>
+                <label class="form-label" for="settingNewPassword">تغيير كلمة مرور المعلم</label>
+                <input type="password" id="settingNewPassword" class="input" placeholder="اتركه فارغاً للإبقاء على الرمز الحالي" />
+              </div>
+            </div>
+            <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+              <button type="button" class="btn btn-outline" onclick="restoreSampleData()">♻️ استعادة بيانات تجريبية</button>
+              <button type="submit" class="btn btn-primary">💾 حفظ الإعدادات</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STUDENT PORTAL ==================== -->
+    <section id="studentPortal" class="hidden">
+      <div class="card student-hero">
+        <div class="card-title" style="justify-content: center; font-size: 20px;">🎒 بوابة استعلام الطالب بالسجل المدني</div>
+        <p class="card-desc" style="margin-top: 6px;">أدخل رقم السجل المدني الخاص بك للاطلاع على تقييماتك في المواد.</p>
+
+        <form onsubmit="handleStudentLookup(event)" class="lookup-box">
+          <input type="text" id="studentLookupIdInput" class="input" style="font-size: 15px; font-weight: 700; text-align: center; letter-spacing: 1px;" placeholder="أدخل رقم السجل المدني..." required />
+          <button type="submit" class="btn btn-primary" style="min-width: 140px;">🔍 عرض النتيجة</button>
+        </form>
+      </div>
+
+      <div id="studentResultContainer" class="student-card"></div>
+    </section>
+  </main>
+
+  <!-- Delete All Students Modal -->
+  <div class="modal-backdrop" id="deleteAllModal">
+    <div class="modal-box">
+      <div class="modal-title">⚠️ تأكيد حذف جميع أسماء الطلاب</div>
+      <p style="font-size: 13.5px; color: var(--text-muted); margin-bottom: 12px;">
+        اكتب كلمة <strong style="color: #dc2626;">حذف</strong> لتأكيد مسح جميع الأسماء والدرجات نهائياً:
+      </p>
+      <input type="text" id="deleteConfirmWordInput" class="input" placeholder="اكتب: حذف" oninput="validateDeleteConfirmWord()" />
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeDeleteAllStudentsModal()">إلغاء</button>
+        <button type="button" id="confirmDeleteAllBtn" class="btn btn-danger btn-sm" disabled onclick="executeDeleteAllStudents()">تأكيد المسح النهائي</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    // =========================================================================
+    // 1. إعدادات Firebase (ضع بيانات مشروعك هنا لتفعيل المزامنة السحابية الفورية)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const isFirebaseConfigured = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes("YOUR_");
+    let db = null;
+    let cloudDocRef = null;
+
+    if (isFirebaseConfigured && typeof firebase !== 'undefined') {
+      try {
+        firebase.initializeApp(firebaseConfig);
+        db = firebase.firestore();
+        cloudDocRef = db.collection('school_grading_system').doc('main_state');
+      } catch (err) {
+        console.error('Firebase init error:', err);
+      }
+    }
+
+    const STORAGE_KEY = 'student_grading_system_gh_v1';
+    const GRADES_LIST = ['الأول المتوسط', 'الثاني المتوسط', 'الثالث المتوسط'];
+    const SECTIONS_LIST = ['فصل 1', 'فصل 2', 'فصل 3', 'فصل 4', 'فصل 5'];
+
+    const DEFAULT_STATE = {
+      settings: {
+        schoolName: 'متوسطة الأمير فيصل بن فهد',
+        teacherSubtitle: 'نظام متابعة ورصد درجات الطلاب',
+        teacherPass: '1234',
+        showNumericInTeacher: false
+      },
+      subjects: [
+        {
+          id: 'subj_quran',
+          name: 'القرآن الكريم - التسميع',
+          term: 'الفصل الدراسي الأول',
+          targets: ['الأول المتوسط:فصل 1'],
+          criteria: [
+            {
+              id: 'crit_1',
+              name: 'سورة الحشر 3_1',
+              maxScore: 5,
+              description: 'التسميع يوم الأربعاء',
+              displayMode: 'recitation_status',
+              verbalLabels: { high: 'ممتاز', mid: 'جيد', low: 'يحتاج متابعة' }
+            },
+            {
+              id: 'crit_2',
+              name: 'سورة الحشر 7_4',
+              maxScore: 5,
+              description: 'التسميع الأسبوعي',
+              displayMode: 'recitation_status',
+              verbalLabels: { high: 'ممتاز', mid: 'جيد', low: 'يحتاج متابعة' }
+            }
+          ]
+        }
+      ],
+      students: [
+        { id: 'st_1', name: 'أحمد حمود خواجي', nationalId: '1122334455', grade: 'الأول المتوسط', section: 'فصل 1' },
+        { id: 'st_2', name: 'أسعد عبدالرحمن الخيبري', nationalId: '1122334466', grade: 'الأول المتوسط', section: 'فصل 1' }
+      ],
+      grades: {
+        subj_quran: {
+          st_1: { crit_1: 5, crit_2: 5 },
+          st_2: { crit_1: 5, crit_2: 0 }
+        }
+      }
+    };
+
+    let state = loadLocalState();
+    let isTeacherAuthenticated = false;
+    let activeSubjectId = state.subjects[0] ? state.subjects[0].id : null;
+    let draftTargets = new Set();
+    let pinnedCriteriaIds = new Set();
+    let saveTimer = null;
+
+    // التحقق من وضع بوابة الطالب المستقلة عبر الرابط (?mode=student)
+    const urlParams = new URLSearchParams(window.location.search);
+    const isStandaloneStudentMode = urlParams.get('mode') === 'student' || window.location.hash === '#student';
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
+          subjects: Array.isArray(parsed.subjects) ? parsed.subjects : structuredClone(DEFAULT_STATE.subjects),
+          students: Array.isArray(parsed.students) ? parsed.students : structuredClone(DEFAULT_STATE.students),
+          grades: parsed.grades && typeof parsed.grades === 'object' ? parsed.grades : {}
+        };
+      } catch (e) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function updateSyncBadge(connected, label) {
+      const dot = document.getElementById('syncStatusDot');
+      const text = document.getElementById('syncStatusText');
+      if (dot) dot.classList.toggle('offline', !connected);
+      if (text) text.textContent = label;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+
+      if (cloudDocRef) {
+        updateSyncBadge(true, 'جاري المزامنة السحابية...');
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          cloudDocRef.set(JSON.parse(JSON.stringify(state)))
+            .then(() => updateSyncBadge(true, 'متصل بالسحابة (Firebase)'))
+            .catch(() => updateSyncBadge(false, 'تعذر الرفع للسحابة'));
+        }, 350);
+      }
+    }
+
+    function initCloudSync() {
+      if (!cloudDocRef) {
+        updateSyncBadge(false, 'تخزين محلي (أضف بيانات Firebase)');
+        return;
+      }
+
+      updateSyncBadge(true, 'جاري الاتصال بالسحابة...');
+      cloudDocRef.onSnapshot((docSnap) => {
+        if (docSnap.exists) {
+          const remote = docSnap.data();
+          state = {
+            settings: { ...DEFAULT_STATE.settings, ...(remote.settings || {}) },
+            subjects: Array.isArray(remote.subjects) ? remote.subjects : [],
+            students: Array.isArray(remote.students) ? remote.students : [],
+            grades: remote.grades && typeof remote.grades === 'object' ? remote.grades : {}
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          updateSyncBadge(true, 'متصل بالسحابة (Firebase)');
+          if (!isStandaloneStudentMode) {
+            refreshTeacherUI();
+          } else {
+            document.getElementById('schoolNameDisplay').textContent = state.settings.schoolName;
+            document.getElementById('teacherSubtitleDisplay').textContent = state.settings.teacherSubtitle;
+          }
+        } else if (!isStandaloneStudentMode) {
+          cloudDocRef.set(JSON.parse(JSON.stringify(state)));
+        }
+      }, () => {
+        updateSyncBadge(false, 'خطأ في صلاحيات Firestore');
+      });
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+
+    function switchPortal(portal) {
+      if (isStandaloneStudentMode) portal = 'student';
+      document.getElementById('teacherPortal').classList.toggle('hidden', portal !== 'teacher');
+      document.getElementById('studentPortal').classList.toggle('hidden', portal !== 'student');
+      document.getElementById('btnSwitchTeacher').classList.toggle('active', portal === 'teacher');
+      document.getElementById('btnSwitchStudent').classList.toggle('active', portal === 'student');
+      if (portal === 'teacher') refreshTeacherUI();
+    }
+
+    function handleTeacherLogin(e) {
+      e.preventDefault();
+      const input = document.getElementById('teacherPassInput');
+      if (input.value.trim() === state.settings.teacherPass) {
+        isTeacherAuthenticated = true;
+        input.value = '';
+        refreshTeacherUI();
+        showToast('تم تسجيل الدخول بنجاح', 'success');
+      } else {
+        showToast('كلمة المرور غير صحيحة', 'error');
+      }
+    }
+
+    function refreshTeacherUI() {
+      document.getElementById('schoolNameDisplay').textContent = state.settings.schoolName;
+      document.getElementById('teacherSubtitleDisplay').textContent = state.settings.teacherSubtitle;
+
+      if (!isTeacherAuthenticated) {
+        document.getElementById('teacherLoginCard').classList.remove('hidden');
+        document.getElementById('teacherWorkspace').classList.add('hidden');
+        return;
+      }
+
+      document.getElementById('teacherLoginCard').classList.add('hidden');
+      document.getElementById('teacherWorkspace').classList.remove('hidden');
+
+      if (!activeSubjectId && state.subjects.length > 0) activeSubjectId = state.subjects[0].id;
+      renderSubjectSelector();
+      renderGradingSheet();
+      renderSubjectsListCards();
+      renderStudentsRoster();
+      populateSettingsForm();
+    }
+
+    function setTeacherTab(tabName) {
+      ['grading', 'subjects', 'students', 'settings'].forEach((t) => {
+        const cap = t.charAt(0).toUpperCase() + t.slice(1);
+        document.getElementById('tab' + cap).classList.toggle('hidden', t !== tabName);
+        document.getElementById('pill' + cap).classList.toggle('active', t === tabName);
+      });
+      if (tabName === 'grading') renderGradingSheet();
+      if (tabName === 'subjects') {
+        if (!document.getElementById('editingSubjectId').value && document.getElementById('criteriaListContainer').children.length === 0) resetSubjectForm(false);
+        renderSubjectsListCards();
+      }
+      if (tabName === 'students') renderStudentsRoster();
+      if (tabName === 'settings') populateSettingsForm();
+    }
+
+    function renderSubjectSelector() {
+      const select = document.getElementById('activeSubjectSelect');
+      const badges = document.getElementById('activeSubjectBadges');
+      if (state.subjects.length === 0) {
+        select.innerHTML = `<option value="">لا توجد مواد مسجلة</option>`;
+        badges.innerHTML = '';
+        return;
+      }
+      if (!state.subjects.some((s) => s.id === activeSubjectId)) activeSubjectId = state.subjects[0].id;
+      select.innerHTML = state.subjects.map((s) => `<option value="${escapeAttr(s.id)}" ${s.id === activeSubjectId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
+      const subj = getActiveSubject();
+      if (subj) {
+        const targetText = subj.targets && subj.targets.length > 0 ? subj.targets.join(' ، ') : 'جميع الطلاب';
+        badges.innerHTML = `<span class="badge">المعايير: ${subj.criteria.length}</span><span class="badge">${escapeHtml(targetText)}</span>`;
+      }
+    }
+
+    function getActiveSubject() { return state.subjects.find((s) => s.id === activeSubjectId) || null; }
+
+    function handleActiveSubjectChange(subjId) {
+      activeSubjectId = subjId;
+      pinnedCriteriaIds.clear();
+      renderSubjectSelector();
+      renderGradingSheet();
+    }
+
+    function openNewSubjectTab() { setTeacherTab('subjects'); resetSubjectForm(true); }
+
+    function resetSubjectForm(focusName = false) {
+      document.getElementById('editingSubjectId').value = '';
+      document.getElementById('subjectFormHeading').textContent = 'إضافة مادة جديدة ومعايير التقييم';
+      document.getElementById('subjectNameInput').value = '';
+      document.getElementById('subjectTermInput').value = '';
+      draftTargets = new Set(['الأول المتوسط:فصل 1']);
+      renderTargetGradesSelector();
+      const critContainer = document.getElementById('criteriaListContainer');
+      critContainer.innerHTML = '';
+      addCriterionRow({ name: 'مشاركة وتفاعل', maxScore: 10, description: '', displayMode: 'recitation_status', verbalLabels: { high: 'ممتاز', mid: 'جيد', low: 'يحتاج متابعة' } });
+      if (focusName) document.getElementById('subjectNameInput').focus();
+    }
+
+    function editSubject(subjId) {
+      const subj = state.subjects.find((s) => s.id === subjId);
+      if (!subj) return;
+      setTeacherTab('subjects');
+      document.getElementById('editingSubjectId').value = subj.id;
+      document.getElementById('subjectFormHeading').textContent = `تعديل المادة: ${subj.name}`;
+      document.getElementById('subjectNameInput').value = subj.name;
+      document.getElementById('subjectTermInput').value = subj.term || '';
+      draftTargets = new Set(subj.targets || []);
+      renderTargetGradesSelector();
+      const critContainer = document.getElementById('criteriaListContainer');
+      critContainer.innerHTML = '';
+      (subj.criteria || []).forEach((c) => addCriterionRow(c));
+    }
+
+    function renderTargetGradesSelector() {
+      const container = document.getElementById('targetGradesSelector');
+      container.innerHTML = GRADES_LIST.map((grade) => {
+        const allSections = SECTIONS_LIST.map((sec) => `${grade}:${sec}`);
+        const isFull = allSections.every((k) => draftTargets.has(k));
+        const chips = SECTIONS_LIST.map((sec) => {
+          const key = `${grade}:${sec}`;
+          return `<button type="button" class="chip-btn ${draftTargets.has(key) ? 'selected' : ''}" onclick="toggleGradeSection('${escapeAttr(grade)}', '${escapeAttr(sec)}')">${escapeHtml(sec)}</button>`;
+        }).join('');
+        return `<div class="grade-box"><div class="grade-box-title"><span>🎓 ${escapeHtml(grade)}</span><button type="button" class="chip-btn ${isFull ? 'selected' : ''}" onclick="toggleFullGrade('${escapeAttr(grade)}')">كامل الصف</button></div><div class="chips-wrap">${chips}</div></div>`;
+      }).join('');
+    }
+
+    function toggleFullGrade(grade) {
+      const keys = SECTIONS_LIST.map((sec) => `${grade}:${sec}`);
+      const all = keys.every((k) => draftTargets.has(k));
+      keys.forEach((k) => all ? draftTargets.delete(k) : draftTargets.add(k));
+      renderTargetGradesSelector();
+    }
+
+    function toggleGradeSection(grade, section) {
+      const key = `${grade}:${section}`;
+      draftTargets.has(key) ? draftTargets.delete(key) : draftTargets.add(key);
+      renderTargetGradesSelector();
+    }
+
+    function addCriterionRow(data = null) {
+      const container = document.getElementById('criteriaListContainer');
+      const critId = data && data.id ? data.id : 'crit_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+      const displayMode = data && data.displayMode ? data.displayMode : 'recitation_status';
+      const vHigh = data?.verbalLabels?.high || 'ممتاز';
+      const vMid = data?.verbalLabels?.mid || 'جيد';
+      const vLow = data?.verbalLabels?.low || 'يحتاج متابعة';
+
+      const card = document.createElement('div');
+      card.className = 'criterion-card';
+      card.dataset.critId = critId;
+      card.innerHTML = `
+        <div class="criterion-top">
+          <div>
+            <label class="form-label">اسم المعيار *</label>
+            <input type="text" class="input crit-name" value="${escapeAttr(data?.name || '')}" placeholder="مثال: تسميع سورة الحشر" required />
+          </div>
+          <div>
+            <label class="form-label">الدرجة القصوى *</label>
+            <input type="number" step="0.5" min="0.5" class="input crit-max" value="${escapeAttr(data?.maxScore ?? 10)}" required />
+          </div>
+          <div style="padding-top: 22px;">
+            <button type="button" class="btn btn-soft-danger btn-sm" onclick="removeCriterionRow(this)">✕</button>
+          </div>
+        </div>
+        <div class="criterion-bottom">
+          <div>
+            <label class="form-label">وصف اختياري</label>
+            <input type="text" class="input crit-desc" value="${escapeAttr(data?.description || '')}" placeholder="مثال: التسميع يوم الأربعاء" />
+          </div>
+          <div>
+            <label class="form-label">طريقة العرض للطالب</label>
+            <select class="select crit-mode" onchange="handleCritModeChange(this)">
+              <option value="recitation_status" ${displayMode === 'recitation_status' ? 'selected' : ''}>حالة التسميع (فارغ / سمّع / لم يحفظ)</option>
+              <option value="numeric_fraction" ${displayMode === 'numeric_fraction' ? 'selected' : ''}>درجة رقمية (الدرجة / الكلية)</option>
+              <option value="numeric_only" ${displayMode === 'numeric_only' ? 'selected' : ''}>درجة رقمية (الرقم فقط)</option>
+              <option value="verbal" ${displayMode === 'verbal' ? 'selected' : ''}>تقدير لفظي كتابي للطالب</option>
+            </select>
+            <div class="rule-note crit-mode-hint"></div>
+          </div>
+        </div>
+        <div class="grid-3 crit-verbal-box ${displayMode === 'verbal' ? '' : 'hidden'}" style="margin-top: 10px; background: #fff; padding: 10px; border-radius: 8px; border: 1px dashed var(--border-strong);">
+          <div><label class="form-label" style="font-size: 11.5px;">العالية (≥ 75%)</label><input type="text" class="input crit-v-high" value="${escapeAttr(vHigh)}" /></div>
+          <div><label class="form-label" style="font-size: 11.5px;">المتوسطة (50% - 74%)</label><input type="text" class="input crit-v-mid" value="${escapeAttr(vMid)}" /></div>
+          <div><label class="form-label" style="font-size: 11.5px;">المنخفضة (&lt; 50%)</label><input type="text" class="input crit-v-low" value="${escapeAttr(vLow)}" /></div>
+        </div>
+      `;
+      container.appendChild(card);
+      updateCritModeHint(card.querySelector('.crit-mode'));
+    }
+
+    function removeCriterionRow(btn) {
+      const container = document.getElementById('criteriaListContainer');
+      if (container.children.length <= 1) return showToast('يجب وجود معيار واحد على الأقل', 'error');
+      btn.closest('.criterion-card').remove();
+    }
+
+    function handleCritModeChange(selectEl) {
+      selectEl.closest('.criterion-card').querySelector('.crit-verbal-box').classList.toggle('hidden', selectEl.value !== 'verbal');
+      updateCritModeHint(selectEl);
+    }
+
+    function updateCritModeHint(selectEl) {
+      const hint = selectEl.closest('.criterion-card').querySelector('.crit-mode-hint');
+      const map = {
+        recitation_status: 'بدون درجة: فارغ | وجود رقم: سمّع | صفر: لم يحفظ.',
+        numeric_fraction: 'يعرض للطالب الدرجة / الكلية.',
+        numeric_only: 'يعرض للطالب الرقم المرصود فقط.',
+        verbal: 'يعرض للطالب التقدير اللفظي الكتابي.'
+      };
+      hint.textContent = map[selectEl.value] || '';
+    }
+
+    function saveSubjectForm(e) {
+      e.preventDefault();
+      const editingId = document.getElementById('editingSubjectId').value.trim();
+      const name = document.getElementById('subjectNameInput').value.trim();
+      const term = document.getElementById('subjectTermInput').value.trim();
+      const cards = Array.from(document.querySelectorAll('#criteriaListContainer .criterion-card'));
+      const criteria = [];
+
+      for (const card of cards) {
+        const cName = card.querySelector('.crit-name').value.trim();
+        const cMax = parseFloat(card.querySelector('.crit-max').value);
+        if (!cName || isNaN(cMax) || cMax <= 0) return showToast('تأكد من بيانات المعايير', 'error');
+        criteria.push({
+          id: card.dataset.critId,
+          name: cName,
+          maxScore: cMax,
+          description: card.querySelector('.crit-desc').value.trim(),
+          displayMode: card.querySelector('.crit-mode').value,
+          verbalLabels: {
+            high: card.querySelector('.crit-v-high').value.trim() || 'ممتاز',
+            mid: card.querySelector('.crit-v-mid').value.trim() || 'جيد',
+            low: card.querySelector('.crit-v-low').value.trim() || 'يحتاج متابعة'
+          }
+        });
+      }
+
+      if (editingId) {
+        const idx = state.subjects.findIndex((s) => s.id === editingId);
+        if (idx !== -1) state.subjects[idx] = { ...state.subjects[idx], name, term, targets: Array.from(draftTargets), criteria };
+        activeSubjectId = editingId;
+      } else {
+        const newId = 'subj_' + Date.now();
+        state.subjects.push({ id: newId, name, term, targets: Array.from(draftTargets), criteria });
+        activeSubjectId = newId;
+      }
+
+      saveState();
+      refreshTeacherUI();
+      setTeacherTab('grading');
+      showToast('تم حفظ المادة بنجاح', 'success');
+    }
+
+    function deleteSubject(subjId) {
+      if (state.subjects.length <= 1) return showToast('يجب الإبقاء على مادة واحدة على الأقل', 'error');
+      state.subjects = state.subjects.filter((s) => s.id !== subjId);
+      delete state.grades[subjId];
+      if (activeSubjectId === subjId) activeSubjectId = state.subjects[0].id;
+      saveState();
+      refreshTeacherUI();
+      showToast('تم حذف المادة', 'success');
+    }
+
+    function renderSubjectsListCards() {
+      const container = document.getElementById('subjectsListCards');
+      container.innerHTML = state.subjects.map((subj) => `
+        <div class="grade-box">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px;">
+            <div>
+              <div style="font-weight: 800; font-size: 15px; color: var(--primary);">${escapeHtml(subj.name)}</div>
+              <div style="font-size: 12px; color: var(--text-muted);">${escapeHtml(subj.term || '')}</div>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="editSubject('${escapeAttr(subj.id)}')">تعديل</button>
+              <button type="button" class="btn btn-soft-danger btn-sm" onclick="deleteSubject('${escapeAttr(subj.id)}')">حذف</button>
+            </div>
+          </div>
+          <div style="font-size: 12px; color: var(--text-muted);">المعايير: ${subj.criteria.map((c) => escapeHtml(c.name)).join(' • ')}</div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== GRADING & PINNED COLUMNS ====================
+    function togglePinCriterion(critId) {
+      if (pinnedCriteriaIds.has(critId)) pinnedCriteriaIds.delete(critId);
+      else pinnedCriteriaIds.add(critId);
+      renderGradingSheet();
+    }
+
+    function getTeacherWrittenFeedback(score, maxScore, criterion) {
+      if (score === null || score === undefined || score === '' || isNaN(Number(score))) return { text: 'لم يُرصد', tone: 'none' };
+      const num = Number(score);
+      const max = Number(maxScore) || 10;
+      if (criterion?.displayMode === 'verbal' && criterion.verbalLabels) {
+        const r = max > 0 ? num / max : 0;
+        if (r >= 0.75) return { text: criterion.verbalLabels.high, tone: 'high' };
+        if (r >= 0.5) return { text: criterion.verbalLabels.mid, tone: 'mid' };
+        return { text: criterion.verbalLabels.low, tone: 'low' };
+      }
+      if (num === 0) return { text: 'لم يحفظ / صفر', tone: 'low' };
+      const r = max > 0 ? num / max : 0;
+      if (r >= 0.9) return { text: 'ممتاز جداً', tone: 'high' };
+      if (r >= 0.75) return { text: 'جيد جداً', tone: 'high' };
+      if (r >= 0.5) return { text: 'جيد', tone: 'mid' };
+      return { text: 'يحتاج متابعة', tone: 'low' };
+    }
+
+    function getStudentDisplayForCriterion(score, maxScore, criterion) {
+      const mode = criterion?.displayMode || 'recitation_status';
+      const hasScore = score !== null && score !== undefined && score !== '' && !isNaN(Number(score));
+      const num = hasScore ? Number(score) : null;
+      const max = Number(maxScore) || 10;
+
+      if (mode === 'recitation_status') {
+        if (!hasScore) return { text: '', chipClass: '', isEmpty: true };
+        if (num === 0) return { text: 'لم يحفظ', chipClass: 'status-not-memorized', isEmpty: false };
+        return { text: 'سمّع', chipClass: 'status-samma', isEmpty: false };
+      }
+      if (!hasScore) return { text: '—', chipClass: 'status-num', isEmpty: true };
+      if (mode === 'verbal') return { text: getTeacherWrittenFeedback(num, max, criterion).text, chipClass: 'status-verbal', isEmpty: false };
+      if (mode === 'numeric_only') return { text: `${formatNum(num)}`, chipClass: 'status-num', isEmpty: false };
+      return { text: `${formatNum(num)} / ${formatNum(max)}`, chipClass: 'status-num', isEmpty: false };
+    }
+
+    function formatNum(n) {
+      const num = Number(n);
+      return Number.isInteger(num) ? String(num) : num.toFixed(1).replace(/\.0$/, '');
+    }
+
+    function getFilteredStudentsForSubject(subj) {
+      const searchVal = (document.getElementById('studentSearchInput')?.value || '').trim().toLowerCase();
+      const gradeFilter = document.getElementById('gradeFilterSelect')?.value || 'ALL';
+      const sectionFilter = document.getElementById('sectionFilterSelect')?.value || 'ALL';
+
+      return state.students.filter((st) => {
+        if (subj && Array.isArray(subj.targets) && subj.targets.length > 0) {
+          if (!subj.targets.includes(`${st.grade}:${st.section}`)) return false;
+        }
+        if (gradeFilter !== 'ALL' && st.grade !== gradeFilter) return false;
+        if (sectionFilter !== 'ALL' && st.section !== sectionFilter) return false;
+        if (searchVal && !(st.name || '').toLowerCase().includes(searchVal) && !(st.nationalId || '').includes(searchVal)) return false;
+        return true;
+      });
+    }
+
+    function renderGradingSheet() {
+      const container = document.getElementById('gradingTableContainer');
+      const statsLabel = document.getElementById('gradingStatsLabel');
+      const titleEl = document.getElementById('gradingSheetTitle');
+      const subj = getActiveSubject();
+
+      if (!subj) {
+        container.innerHTML = `<div class="empty-state">لا توجد مادة نشطة حالياً.</div>`;
+        return;
+      }
+
+      titleEl.textContent = `جدول الرصد: ${subj.name}`;
+      const filteredStudents = getFilteredStudentsForSubject(subj);
+      statsLabel.textContent = `الطلاب: ${filteredStudents.length} | المعايير: ${subj.criteria.length}`;
+
+      if (filteredStudents.length === 0) {
+        container.innerHTML = `<div class="empty-state">لا يوجد طلاب مطابقون للفلتر الحالي.</div>`;
+        return;
+      }
+
+      // ترتيب المعايير بحيث المثبتة تظهر أولاً بجانب اسم الطالب
+      const orderedCriteria = [
+        ...subj.criteria.filter((c) => pinnedCriteriaIds.has(c.id)),
+        ...subj.criteria.filter((c) => !pinnedCriteriaIds.has(c.id))
+      ];
+
+      let rightOffset = 165;
+      const pinnedOffsets = {};
+      orderedCriteria.forEach((c) => {
+        if (pinnedCriteriaIds.has(c.id)) {
+          pinnedOffsets[c.id] = rightOffset;
+          rightOffset += 135;
+        }
+      });
+
+      const showNumeric = Boolean(state.settings.showNumericInTeacher);
+
+      const headerColsHtml = orderedCriteria.map((crit) => {
+        const isPinned = pinnedCriteriaIds.has(crit.id);
+        const pinStyle = isPinned ? `style="right: ${pinnedOffsets[crit.id]}px;"` : '';
+        return `
+          <th class="${isPinned ? 'pinned-col' : ''}" ${pinStyle}>
+            <div class="crit-head-title">${escapeHtml(crit.name)}</div>
+            ${crit.description ? `<div class="crit-head-sub">${escapeHtml(crit.description)}</div>` : ''}
+            <div class="crit-head-max">الدرجة: ${formatNum(crit.maxScore)}</div>
+            <div>
+              <button type="button" class="pin-btn ${isPinned ? 'active' : ''}" onclick="togglePinCriterion('${escapeAttr(crit.id)}')">
+                ${isPinned ? '📌 مثبّت' : '📌 تثبيت'}
+              </button>
+            </div>
+          </th>
+        `;
+      }).join('');
+
+      const bodyRowsHtml = filteredStudents.map((st, rowIdx) => {
+        const subjGrades = state.grades[subj.id]?.[st.id] || {};
+        const cellsHtml = orderedCriteria.map((crit, colIdx) => {
+          const isPinned = pinnedCriteriaIds.has(crit.id);
+          const pinStyle = isPinned ? `style="right: ${pinnedOffsets[crit.id]}px;"` : '';
+          const rawVal = subjGrades[crit.id];
+          const hasVal = rawVal !== null && rawVal !== undefined && rawVal !== '' && !isNaN(Number(rawVal));
+          const numVal = hasVal ? Number(rawVal) : null;
+          const feedback = getTeacherWrittenFeedback(numVal, crit.maxScore, crit);
+          const studentPreview = getStudentDisplayForCriterion(numVal, crit.maxScore, crit);
+
+          const toneClass = feedback.tone === 'high' ? 'cell-high' : feedback.tone === 'mid' ? 'cell-mid' : feedback.tone === 'low' ? 'cell-low' : '';
+          const previewText = studentPreview.isEmpty ? 'للطالب: فارغ' : `للطالب: ${studentPreview.text}`;
+
+          return `
+            <td class="${isPinned ? 'pinned-col' : ''}" ${pinStyle}>
+              <div class="grade-cell-box">
+                <input
+                  type="number" step="0.5" min="0" max="${escapeAttr(crit.maxScore)}"
+                  class="fast-input ${toneClass}"
+                  data-row="${rowIdx}" data-col="${colIdx}"
+                  data-student-id="${escapeAttr(st.id)}" data-crit-id="${escapeAttr(crit.id)}"
+                  value="${hasVal ? escapeAttr(formatNum(numVal)) : ''}"
+                  placeholder="—"
+                  oninput="handleFastGradeInput(this)"
+                  onkeydown="handleFastGradeKeydown(event, this)"
+                />
+                <span class="teacher-verbal-tag verbal-${feedback.tone}" id="verbal_${escapeAttr(st.id)}_${escapeAttr(crit.id)}">
+                  ${escapeHtml(feedback.text)}${showNumeric && hasVal ? ` (${formatNum(numVal)})` : ''}
+                </span>
+                <span class="student-preview-mini" id="sprev_${escapeAttr(st.id)}_${escapeAttr(crit.id)}">${escapeHtml(previewText)}</span>
+              </div>
+            </td>
+          `;
+        }).join('');
+
+        return `
+          <tr>
+            <td class="sticky-col" title="${escapeAttr(st.name)}">
+              <strong style="color: var(--text); font-size: 13px;">${escapeHtml(st.name)}</strong>
+            </td>
+            ${cellsHtml}
+          </tr>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <table class="grading-table">
+          <thead><tr><th class="sticky-col">اسم الطالب</th>${headerColsHtml}</tr></thead>
+          <tbody>${bodyRowsHtml}</tbody>
+        </table>
+      `;
+    }
+
+    function handleFastGradeInput(inputEl) {
+      const subj = getActiveSubject();
+      if (!subj) return;
+      const studentId = inputEl.dataset.studentId;
+      const critId = inputEl.dataset.critId;
+      const crit = subj.criteria.find((c) => c.id === critId);
+      if (!crit) return;
+
+      const rawStr = inputEl.value.trim();
+      if (!state.grades[subj.id]) state.grades[subj.id] = {};
+      if (!state.grades[subj.id][studentId]) state.grades[subj.id][studentId] = {};
+
+      if (rawStr === '') {
+        state.grades[subj.id][studentId][critId] = null;
+      } else {
+        let num = parseFloat(rawStr);
+        if (isNaN(num)) return;
+        if (num < 0) { num = 0; inputEl.value = '0'; }
+        if (num > Number(crit.maxScore)) {
+          num = Number(crit.maxScore);
+          inputEl.value = formatNum(num);
+          showToast(`الدرجة القصوى ${formatNum(crit.maxScore)}`, 'error');
+        }
+        state.grades[subj.id][studentId][critId] = num;
+      }
+
+      saveState();
+
+      const savedVal = state.grades[subj.id][studentId][critId];
+      const feedback = getTeacherWrittenFeedback(savedVal, crit.maxScore, crit);
+      const studentPreview = getStudentDisplayForCriterion(savedVal, crit.maxScore, crit);
+      const showNumeric = Boolean(state.settings.showNumericInTeacher);
+
+      inputEl.classList.remove('cell-high', 'cell-mid', 'cell-low');
+      if (feedback.tone === 'high') inputEl.classList.add('cell-high');
+      else if (feedback.tone === 'mid') inputEl.classList.add('cell-mid');
+      else if (feedback.tone === 'low') inputEl.classList.add('cell-low');
+
+      const verbalEl = document.getElementById(`verbal_${studentId}_${critId}`);
+      if (verbalEl) {
+        verbalEl.className = `teacher-verbal-tag verbal-${feedback.tone}`;
+        const hasVal = savedVal !== null && savedVal !== undefined;
+        verbalEl.textContent = `${feedback.text}${showNumeric && hasVal ? ` (${formatNum(savedVal)})` : ''}`;
+      }
+
+      const prevEl = document.getElementById(`sprev_${studentId}_${critId}`);
+      if (prevEl) prevEl.textContent = studentPreview.isEmpty ? 'للطالب: فارغ' : `للطالب: ${studentPreview.text}`;
+    }
+
+    function handleFastGradeKeydown(e, inputEl) {
+      const row = parseInt(inputEl.dataset.row, 10);
+      const col = parseInt(inputEl.dataset.col, 10);
+      if (e.key === 'Enter' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        const next = document.querySelector(`.fast-input[data-row="${row + 1}"][data-col="${col}"]`);
+        if (next) { next.focus(); next.select(); }
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        const prev = document.querySelector(`.fast-input[data-row="${row - 1}"][data-col="${col}"]`);
+        if (prev) { prev.focus(); prev.select(); }
+      }
+    }
+
+    function toggleShowNumericInTeacher() {
+      state.settings.showNumericInTeacher = !state.settings.showNumericInTeacher;
+      saveState();
+      document.getElementById('toggleNumericBtnText').textContent = state.settings.showNumericInTeacher
+        ? 'إخفاء الرقم والإبقاء على الكتابي' : 'إظهار الرقم بجانب التقدير الكتابي';
+      renderGradingSheet();
+    }
+
+    function exportSubjectCSV() {
+      const subj = getActiveSubject();
+      if (!subj) return;
+      const students = getFilteredStudentsForSubject(subj);
+      const headers = ['اسم الطالب', 'السجل المدني', 'الصف', 'الفصل', ...subj.criteria.map((c) => c.name)];
+      const rows = students.map((st) => {
+        const g = state.grades[subj.id]?.[st.id] || {};
+        return [st.name, st.nationalId, st.grade, st.section, ...subj.criteria.map((c) => g[c.id] ?? '')];
+      });
+      const csv = '\uFEFF' + [headers, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `${subj.name}.csv`;
+      a.click();
+    }
+
+    // ==================== STUDENTS MANAGEMENT ====================
+    function processBulkImport() {
+      const textarea = document.getElementById('bulkImportTextarea');
+      const lines = textarea.value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      let added = 0;
+
+      lines.forEach((line) => {
+        const parts = line.split(/[,،\t|؛]+/).map((p) => p.trim()).filter(Boolean);
+        if (parts.length < 2) return;
+        const name = parts[0];
+        let nationalId = '', grade = 'الأول المتوسط', section = 'فصل 1';
+        for (let i = 1; i < parts.length; i++) {
+          const t = parts[i];
+          if (/^\d{6,15}$/.test(t) && !nationalId) nationalId = t;
+          else if (t.includes('أول') || t.includes('الأول')) grade = 'الأول المتوسط';
+          else if (t.includes('ثاني') || t.includes('الثاني')) grade = 'الثاني المتوسط';
+          else if (t.includes('ثالث') || t.includes('الثالث')) grade = 'الثالث المتوسط';
+          else if (/\d+/.test(t)) section = `فصل ${t.match(/\d+/)[0]}`;
+        }
+        if (!nationalId) nationalId = String(Math.floor(1000000000 + Math.random() * 9000000000));
+        const existing = state.students.find((s) => s.nationalId === nationalId);
+        if (existing) { existing.name = name; existing.grade = grade; existing.section = section; }
+        else { state.students.push({ id: 'st_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), name, nationalId, grade, section }); added++; }
+      });
+
+      if (!added && lines.length === 0) return showToast('أدخل بيانات الطلاب أولاً', 'error');
+      saveState();
+      textarea.value = '';
+      renderStudentsRoster();
+      renderGradingSheet();
+      showToast('تم استيراد البيانات بنجاح', 'success');
+    }
+
+    function handleCSVFileUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        document.getElementById('bulkImportTextarea').value = String(ev.target.result || '');
+        processBulkImport();
+        e.target.value = '';
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function addSingleStudent(e) {
+      e.preventDefault();
+      const name = document.getElementById('newStudentName').value.trim();
+      const nationalId = document.getElementById('newStudentNationalId').value.trim();
+      const grade = document.getElementById('newStudentGrade').value;
+      const section = document.getElementById('newStudentSection').value;
+      const existing = state.students.find((s) => s.nationalId === nationalId);
+      if (existing) { existing.name = name; existing.grade = grade; existing.section = section; }
+      else state.students.push({ id: 'st_' + Date.now(), name, nationalId, grade, section });
+      saveState();
+      e.target.reset();
+      renderStudentsRoster();
+      renderGradingSheet();
+      showToast('تم حفظ الطالب', 'success');
+    }
+
+    function deleteSingleStudent(studentId) {
+      state.students = state.students.filter((s) => s.id !== studentId);
+      Object.keys(state.grades).forEach((sId) => { if (state.grades[sId]) delete state.grades[sId][studentId]; });
+      saveState();
+      renderStudentsRoster();
+      renderGradingSheet();
+    }
+
+    function openDeleteAllStudentsModal() {
+      document.getElementById('deleteConfirmWordInput').value = '';
+      document.getElementById('confirmDeleteAllBtn').disabled = true;
+      document.getElementById('deleteAllModal').classList.add('open');
+    }
+    function closeDeleteAllStudentsModal() { document.getElementById('deleteAllModal').classList.remove('open'); }
+    function validateDeleteConfirmWord() {
+      document.getElementById('confirmDeleteAllBtn').disabled = document.getElementById('deleteConfirmWordInput').value.trim() !== 'حذف';
+    }
+    function executeDeleteAllStudents() {
+      if (document.getElementById('deleteConfirmWordInput').value.trim() !== 'حذف') return;
+      state.students = [];
+      state.grades = {};
+      saveState();
+      closeDeleteAllStudentsModal();
+      renderStudentsRoster();
+      renderGradingSheet();
+      showToast('تم حذف جميع الأسماء بنجاح', 'success');
+    }
+
+    function renderStudentsRoster() {
+      const container = document.getElementById('studentsRosterContainer');
+      const search = (document.getElementById('rosterSearchInput')?.value || '').trim().toLowerCase();
+      document.getElementById('rosterCountLabel').textContent = `إجمالي الطلاب: ${state.students.length}`;
+      const filtered = state.students.filter((s) => !search || s.name.toLowerCase().includes(search) || s.nationalId.includes(search));
+      if (filtered.length === 0) { container.innerHTML = `<div class="empty-state">لا توجد أسماء مسجلة.</div>`; return; }
+
+      container.innerHTML = `
+        <table class="grading-table" style="min-width: 520px;">
+          <thead><tr><th style="text-align: right;">اسم الطالب</th><th>السجل المدني</th><th>الصف</th><th>الفصل</th><th>حذف</th></tr></thead>
+          <tbody>
+            ${filtered.map((st) => `
+              <tr>
+                <td style="text-align: right; font-weight: 700;">${escapeHtml(st.name)}</td>
+                <td>${escapeHtml(st.nationalId)}</td>
+                <td>${escapeHtml(st.grade)}</td>
+                <td>${escapeHtml(st.section)}</td>
+                <td><button type="button" class="btn btn-soft-danger btn-sm" onclick="deleteSingleStudent('${escapeAttr(st.id)}')">حذف</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    // ==================== SETTINGS & DIRECT STUDENT URL ====================
+    function populateSettingsForm() {
+      document.getElementById('settingSchoolName').value = state.settings.schoolName || '';
+      document.getElementById('settingTeacherSubtitle').value = state.settings.teacherSubtitle || '';
+      document.getElementById('settingNewPassword').value = '';
+      const baseUrl = window.location.origin + window.location.pathname;
+      document.getElementById('studentDirectUrlInput').value = `${baseUrl}?mode=student`;
+    }
+
+    function copyStudentDirectUrl() {
+      const input = document.getElementById('studentDirectUrlInput');
+      input.select();
+      navigator.clipboard?.writeText(input.value);
+      showToast('تم نسخ رابط بوابة الطلاب المستقل', 'success');
+    }
+
+    function saveSettingsForm(e) {
+      e.preventDefault();
+      state.settings.schoolName = document.getElementById('settingSchoolName').value.trim() || DEFAULT_STATE.settings.schoolName;
+      state.settings.teacherSubtitle = document.getElementById('settingTeacherSubtitle').value.trim();
+      const newPass = document.getElementById('settingNewPassword').value.trim();
+      if (newPass) state.settings.teacherPass = newPass;
+      saveState();
+      refreshTeacherUI();
+      showToast('تم حفظ الإعدادات', 'success');
+    }
+
+    function restoreSampleData() {
+      state = structuredClone(DEFAULT_STATE);
+      activeSubjectId = state.subjects[0].id;
+      saveState();
+      refreshTeacherUI();
+      showToast('تمت استعادة البيانات التجريبية', 'success');
+    }
+
+    // ==================== STUDENT LOOKUP ====================
+    function handleStudentLookup(e) {
+      e.preventDefault();
+      const nid = document.getElementById('studentLookupIdInput').value.trim();
+      const container = document.getElementById('studentResultContainer');
+      const student = state.students.find((s) => String(s.nationalId).trim() === nid);
+
+      if (!student) {
+        container.innerHTML = `<div class="card empty-state"><div style="font-weight: 800; color: var(--danger-text);">لم يتم العثور على طالب بهذا السجل المدني.</div></div>`;
+        return;
+      }
+
+      const stKey = `${student.grade}:${student.section}`;
+      const enrolledSubjects = state.subjects.filter((subj) => !subj.targets?.length || subj.targets.includes(stKey));
+
+      const subjectsHtml = enrolledSubjects.map((subj) => {
+        const stGrades = state.grades[subj.id]?.[student.id] || {};
+        const rows = subj.criteria.map((crit) => {
+          const disp = getStudentDisplayForCriterion(stGrades[crit.id], crit.maxScore, crit);
+          const valHtml = disp.isEmpty ? `<span style="color: var(--text-muted);">—</span>` : `<span class="status-chip ${disp.chipClass}">${escapeHtml(disp.text)}</span>`;
+          return `<tr><td style="text-align: right;"><strong>${escapeHtml(crit.name)}</strong>${crit.description ? `<div style="font-size:11px;color:var(--text-muted);">${escapeHtml(crit.description)}</div>` : ''}</td><td>${valHtml}</td></tr>`;
+        }).join('');
+
+        return `
+          <div style="margin-bottom: 18px;">
+            <div style="font-weight: 800; font-size: 15px; color: var(--primary); margin-bottom: 8px;">📘 ${escapeHtml(subj.name)}</div>
+            <div class="table-wrap">
+              <table class="grading-table" style="min-width: 320px;">
+                <thead><tr><th style="text-align: right;">معيار التقييم</th><th>النتيجة</th></tr></thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">📄 بطاقة متابعة الطالب</div><div class="card-desc">${escapeHtml(state.settings.schoolName)}</div></div>
+            <button type="button" class="btn btn-outline btn-sm no-print" onclick="window.print()">🖨️ طباعة</button>
+          </div>
+          <div class="student-info-banner">
+            <div>
+              <div style="font-weight: 800; font-size: 16px; color: var(--primary);">${escapeHtml(student.name)}</div>
+              <div style="font-size: 13px; color: var(--text-muted);">السجل المدني: ${escapeHtml(student.nationalId)} • ${escapeHtml(student.grade)} — ${escapeHtml(student.section)}</div>
+            </div>
+          </div>
+          ${subjectsHtml || '<div class="empty-state">لا توجد مواد مسجلة لهذا الصف حالياً.</div>'}
+        </div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function escapeAttr(str) { return escapeHtml(str); }
+
+    // تهيئة التشغيل عند فتح الصفحة
+    document.getElementById('schoolNameDisplay').textContent = state.settings.schoolName;
+    document.getElementById('teacherSubtitleDisplay').textContent = state.settings.teacherSubtitle;
+
+    if (isStandaloneStudentMode) {
+      document.getElementById('portalModeSwitch').classList.add('hidden');
+      switchPortal('student');
+    } else {
+      switchPortal('teacher');
+    }
+
+    initCloudSync();
+  </script>
+</body>
+</html>
